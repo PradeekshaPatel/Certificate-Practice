@@ -9,6 +9,8 @@ export default defineConfig({
     host: true,
     open: true,
     strictPort: true,
-    allowedHosts: ['cameron-carpellary-pseudoaesthetically.ngrok-free.dev'] // add ngrok host here
+    proxy: {
+      '/api': 'http://localhost:5000'
+    }
   }
 })

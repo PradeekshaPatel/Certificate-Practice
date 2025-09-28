@@ -2,11 +2,11 @@ import React from 'react';
 import { Routes, Route } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { CertProvider } from './context/CertContext';
+import { Toaster } from 'react-hot-toast'; // ✅ New import
 
 // Components
 import NavBar from './components/NavBar';
 import ErrorBoundary from './components/ErrorBoundary';
-import Toast from './components/Toast';
 
 // Pages
 import Feed from './pages/Feed';
@@ -50,7 +50,7 @@ function App() {
             </main>
             
             {/* Global toast notifications */}
-            <Toast />
+            <Toaster position="top-right" toastOptions={{ duration: 4000 }} />
           </div>
         </CertProvider>
       </AuthProvider>
@@ -59,4 +59,3 @@ function App() {
 }
 
 export default App;
-

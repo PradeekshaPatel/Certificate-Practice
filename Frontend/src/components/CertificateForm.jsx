@@ -31,24 +31,35 @@ const CertificateForm = ({
   const { uploadFile, isUploading, uploadProgress, resetUpload } = useMockFileUpload();
   
   const [formData, setFormData] = useState({
-    title: initialData?.title || '',
-    category: initialData?.category || '',
-    subcategory: initialData?.subcategory || '',
-    issuer: initialData?.issuer || '',
-    date: initialData?.date || '',
-    file: null,
-    fileUrl: initialData?.fileUrl || '',
-    links: initialData?.links || [''],
-    remarks: initialData?.remarks || '',
-    tags: initialData?.tags || [],
-    visibility: initialData?.visibility || 'public',
-    contactsEnabled: initialData?.contactsEnabled !== false
+    certificationName: initialData?.certificationName || '',
+    certificationType: initialData?.certificationType || '',
+    issuingOrganization: initialData?.issuingOrganization || '',
+    dateOfCompletion: initialData?.dateOfCompletion || '',
+    expiryDate: initialData?.expiryDate || '',
+    certificateFile: null,
+    certificateFileUrl: initialData?.certificateFileUrl || '',
+    comments: initialData?.comments || '',
+    employeeId: user?.employeeId || '', // Auto-filled from user
+    visibility: initialData?.visibility || 'public'
   });
 
   const [errors, setErrors] = useState({});
   const [currentTag, setCurrentTag] = useState('');
   const [dragActive, setDragActive] = useState(false);
   const [filePreview, setFilePreview] = useState(null);
+
+  // Certification types dropdown options
+  const certificationTypes = [
+    'Technical',
+    'Professional', 
+    'Industry',
+    'Academic',
+    'Security',
+    'Cloud',
+    'Data Science',
+    'Development',
+    'Other'
+  ];
 
   // Get subcategories based on selected category
   const getSubcategories = () => {
@@ -68,24 +79,24 @@ const CertificateForm = ({
   const validateForm = () => {
     const newErrors = {};
 
-    if (!formData.title.trim()) {
-      newErrors.title = 'Title is required';
+    if (!formData.certificationName.trim()) {
+      newErrors.certificationName = 'Certification name is required';
     }
 
-    if (!formData.category) {
-      newErrors.category = 'Category is required';
+    if (!formData.certificationType) {
+      newErrors.certificationType = 'Certification type is required';
     }
 
-    if (!formData.issuer.trim()) {
-      newErrors.issuer = 'Issuer is required';
+    if (!formData.issuingOrganization.trim()) {
+      newErrors.issuingOrganization = 'Issuing organization is required';
     }
 
-    if (!formData.date) {
-      newErrors.date = 'Completion date is required';
+    if (!formData.dateOfCompletion) {
+      newErrors.dateOfCompletion = 'Date of completion is required';
     }
 
-    if (!formData.file && !formData.fileUrl) {
-      newErrors.file = 'Certificate file is required';
+    if (!formData.certificateFile && !formData.certificateFileUrl) {
+      newErrors.certificateFile = 'Certificate file is required';
     }
 
     setErrors(newErrors);
@@ -111,11 +122,11 @@ const CertificateForm = ({
     if (!file) return;
 
     try {
-      const fileUrl = await uploadFile(file);
+      // For now, just store the file directly
       setFormData(prev => ({
         ...prev,
-        file,
-        fileUrl
+        certificateFile: file,
+        certificateFileUrl: URL.createObjectURL(file)
       }));
 
       // Create file preview
@@ -196,31 +207,95 @@ const CertificateForm = ({
       return;
     }
 
-    const submitData = {
-      ...formData,
-      links: formData.links.filter(link => link.trim()), // Remove empty links
-      author: user
-    };
+    // Create FormData for file upload
+    const submitData = new FormData();
+    submitData.append('certificationName', formData.certificationName);
+    submitData.append('certificationType', formData.certificationType);
+    submitData.append('issuingOrganization', formData.issuingOrganization);
+    submitData.append('dateOfCompletion', formData.dateOfCompletion);
+    if (formData.expiryDate) {
+      submitData.append('expiryDate', formData.expiryDate);
+    }
+    if (formData.certificateFile) {
+      submitData.append('certificateFile', formData.certificateFile);
+    }
+    if (formData.certificateFileUrl) {
+      submitData.append('certificateFileUrl', formData.certificateFileUrl);
+    }
+    if (formData.comments) {
+      submitData.append('comments', formData.comments);
+    }
 
     await onSubmit(submitData);
   };
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
-      {/* Title */}
+      {/* Employee ID - Auto-filled */}
       <div>
         <label className="block text-sm font-medium text-neutral-700 mb-2">
-          Certificate Title *
+          Employee ID
         </label>
         <input
           type="text"
-          value={formData.title}
-          onChange={(e) => handleInputChange('title', e.target.value)}
-          placeholder="e.g., AWS Solutions Architect Associate"
-          className={`input-field ${errors.title ? 'border-red-300 focus:border-red-500 focus:ring-red-300' : ''}`}
+          value={formData.employeeId}
+          disabled
+          className="input-field bg-gray-100 cursor-not-allowed"
         />
-        {errors.title && (
-          <p className="mt-1 text-sm text-red-600">{errors.title}</p>
+        <p className="mt-1 text-sm text-gray-500">Auto-filled from your profile</p>
+      </div>
+
+      {/* Certification Name */}
+      <div>
+        <label className="block text-sm font-medium text-neutral-700 mb-2">
+          Certification Name *
+        </label>
+        <input
+          type="text"
+          value={formData.certificationName}
+          onChange={(e) => handleInputChange('certificationName', e.target.value)}
+          placeholder="e.g., AWS Solutions Architect Associate"
+          className={`input-field ${errors.certificationName ? 'border-red-300 focus:border-red-500 focus:ring-red-300' : ''}`}
+        />
+        {errors.certificationName && (
+          <p className="mt-1 text-sm text-red-600">{errors.certificationName}</p>
+        )}
+      </div>
+
+      {/* Certification Type Dropdown */}
+      <div>
+        <label className="block text-sm font-medium text-neutral-700 mb-2">
+          Certification Type *
+        </label>
+        <select
+          value={formData.certificationType}
+          onChange={(e) => handleInputChange('certificationType', e.target.value)}
+          className={`input-field ${errors.certificationType ? 'border-red-300 focus:border-red-500 focus:ring-red-300' : ''}`}
+        >
+          <option value="">Select certification type</option>
+          {certificationTypes.map(type => (
+            <option key={type} value={type}>{type}</option>
+          ))}
+        </select>
+        {errors.certificationType && (
+          <p className="mt-1 text-sm text-red-600">{errors.certificationType}</p>
+        )}
+      </div>
+
+      {/* Issuing Organization */}
+      <div>
+        <label className="block text-sm font-medium text-neutral-700 mb-2">
+          Issuing Organization *
+        </label>
+        <input
+          type="text"
+          value={formData.issuingOrganization}
+          onChange={(e) => handleInputChange('issuingOrganization', e.target.value)}
+          placeholder="e.g., Amazon Web Services"
+          className={`input-field ${errors.issuingOrganization ? 'border-red-300 focus:border-red-500 focus:ring-red-300' : ''}`}
+        />
+        {errors.issuingOrganization && (
+          <p className="mt-1 text-sm text-red-600">{errors.issuingOrganization}</p>
         )}
       </div>
 
@@ -290,17 +365,29 @@ const CertificateForm = ({
 
         <div>
           <label className="block text-sm font-medium text-neutral-700 mb-2">
-            Completion Date *
+            Date of Completion *
           </label>
           <input
             type="date"
-            value={formData.date}
-            onChange={(e) => handleInputChange('date', e.target.value)}
-            className={`input-field ${errors.date ? 'border-red-300 focus:border-red-500 focus:ring-red-300' : ''}`}
+            value={formData.dateOfCompletion}
+            onChange={(e) => handleInputChange('dateOfCompletion', e.target.value)}
+            className={`input-field ${errors.dateOfCompletion ? 'border-red-300 focus:border-red-500 focus:ring-red-300' : ''}`}
           />
-          {errors.date && (
-            <p className="mt-1 text-sm text-red-600">{errors.date}</p>
+          {errors.dateOfCompletion && (
+            <p className="mt-1 text-sm text-red-600">{errors.dateOfCompletion}</p>
           )}
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-neutral-700 mb-2">
+            Expiry Date (Optional)
+          </label>
+          <input
+            type="date"
+            value={formData.expiryDate}
+            onChange={(e) => handleInputChange('expiryDate', e.target.value)}
+            className="input-field"
+          />
         </div>
       </div>
 
@@ -310,7 +397,7 @@ const CertificateForm = ({
           Certificate File *
         </label>
         
-        {formData.fileUrl ? (
+        {formData.certificateFileUrl ? (
           <div className="border border-neutral-300 rounded-lg p-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
@@ -440,15 +527,15 @@ const CertificateForm = ({
         </div>
       </div>
 
-      {/* Remarks */}
+      {/* Comments */}
       <div>
         <label className="block text-sm font-medium text-neutral-700 mb-2">
-          Remarks & Notes
+          Comments & Notes (Optional)
         </label>
         <textarea
-          value={formData.remarks}
-          onChange={(e) => handleInputChange('remarks', e.target.value)}
-          placeholder="Share your experience, tips, or additional resources..."
+          value={formData.comments}
+          onChange={(e) => handleInputChange('comments', e.target.value)}
+          placeholder="Add any additional comments or notes about this certification..."
           rows={4}
           className="input-field resize-none"
         />

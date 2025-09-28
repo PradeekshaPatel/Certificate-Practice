@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import axios from 'axios';
 import { currentUser } from '../data/mockUsers';
 
 const AuthContext = createContext();
@@ -13,20 +14,26 @@ export const AuthProvider = ({ children }) => {
   const [isLoading, setIsLoading] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
 
-  // Simulate authentication check on mount
+  // Check authentication on mount
   useEffect(() => {
     const checkAuth = async () => {
       try {
-        // Simulate API call delay
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        
-        // For demo purposes, always authenticate with current user
+        const token = localStorage.getItem('token');
+        if (token) {
+          axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+          const response = await axios.get('/api/auth/me');
+          setUser(response.data.user);
+          setIsAuthenticated(true);
+        } else {
+          // Fallback to mock user for demo
+          setUser(currentUser);
+          setIsAuthenticated(true);
+        }
+      } catch (error) {
+        console.log('Backend not available, using mock user');
+        // Fallback to mock user
         setUser(currentUser);
         setIsAuthenticated(true);
-      } catch (error) {
-        console.error('Authentication check failed:', error);
-        setUser(null);
-        setIsAuthenticated(false);
       } finally {
         setIsLoading(false);
       }
@@ -36,7 +43,7 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   /**
-   * Mock login function
+   * Login function
    * @param {string} email - User email
    * @param {string} password - User password
    * @returns {Promise<boolean>} Success status
@@ -45,44 +52,44 @@ export const AuthProvider = ({ children }) => {
     setIsLoading(true);
     
     try {
-      // Simulate API call
+      // Try backend API first
+      const response = await axios.post('/api/auth/login', { email, password });
+      const { token, user } = response.data;
+      
+      localStorage.setItem('token', token);
+      axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+      setUser(user);
+      setIsAuthenticated(true);
+      
+      return true;
+    } catch (err) {
+      console.log('Backend not available, using mock login');
+      // Fallback to mock login
       await new Promise(resolve => setTimeout(resolve, 1500));
       
       // For demo, accept any email/password combination
       setUser(currentUser);
       setIsAuthenticated(true);
       
-      // Store auth state in localStorage for persistence
-      localStorage.setItem('certify_hub_auth', JSON.stringify({
-        isAuthenticated: true,
-        userId: currentUser.id,
-        timestamp: Date.now()
-      }));
-      
       return true;
-    } catch (error) {
-      console.error('Login failed:', error);
-      return false;
     } finally {
       setIsLoading(false);
     }
   };
 
   /**
-   * Mock logout function
+   * Logout function
    */
   const logout = async () => {
     setIsLoading(true);
     
     try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 500));
+      // Clear token and auth headers
+      localStorage.removeItem('token');
+      delete axios.defaults.headers.common['Authorization'];
       
       setUser(null);
       setIsAuthenticated(false);
-      
-      // Clear auth state from localStorage
-      localStorage.removeItem('certify_hub_auth');
     } catch (error) {
       console.error('Logout failed:', error);
     } finally {
